@@ -1,0 +1,93 @@
+import type { Lesson, Module } from '../domain/course'
+
+const lesson = (item: Omit<Lesson, 'track'>): Lesson => ({ ...item, track: 'advanced' })
+
+const lessons: Lesson[] = [
+  lesson({
+    id: 'stdlib-slices', title: 'slices: operações genéricas sobre slices', duration: '14 min',
+    description: 'Ordene dados e use helpers da biblioteca padrão sem escrever loops repetidos.',
+    explanation: 'O pacote slices traz funções genéricas para ordenar, comparar, buscar e modificar slices. Ele ajuda a escrever código claro, mas algumas operações podem alterar o slice recebido; verifique a documentação de cada função e copie os dados antes quando o contrato exigir preservar a entrada. O pacote entrou na biblioteca padrão no Go 1.21.',
+    prompt: 'Ordene os números com slices.Sort e imprima o resultado.',
+    hint: 'Importe slices e chame slices.Sort(numeros).',
+    expectedOutput: '[1 3 4]',
+    code: "package main\n\nimport (\n\t\"fmt\"\n\t\"slices\"\n)\n\nfunc main() {\n\tnumeros := []int{4, 1, 3}\n\t_ = slices.IsSorted(numeros) // TODO: ordene o slice\n\tfmt.Println(numeros)\n}",
+    solution: 'package main\n\nimport (\n\t"fmt"\n\t"slices"\n)\n\nfunc main() {\n\tnumeros := []int{4, 1, 3}\n\tslices.Sort(numeros)\n\tfmt.Println(numeros)\n}',
+  }),
+  lesson({
+    id: 'stdlib-maps', title: 'maps: copiar e comparar maps', duration: '14 min',
+    description: 'Clone um map sem compartilhar o mesmo armazenamento e compare os valores.',
+    explanation: 'O pacote maps fornece helpers genéricos como Clone, Equal e DeleteFunc. A cópia é rasa: se os valores apontam para objetos mutáveis, esses objetos continuam compartilhados. Maps não são seguros para escrita concorrente; use sincronização mesmo quando utilizar helpers desse pacote.',
+    prompt: 'Clone um map, altere a cópia e mostre os dois valores para a chave.',
+    hint: 'Use maps.Clone antes de alterar a cópia.',
+    expectedOutput: 'Go Ada',
+    code: "package main\n\nimport (\n\t\"fmt\"\n\t\"maps\"\n)\n\nfunc main() {\n\toriginal := map[string]string{\"nome\": \"Go\"}\n\t_ = maps.Clone(original) // TODO: clone o map\n\tcopia := original\n\tcopia[\"nome\"] = \"Ada\"\n\tfmt.Println(original[\"nome\"], copia[\"nome\"])\n}",
+    solution: 'package main\n\nimport (\n\t"fmt"\n\t"maps"\n)\n\nfunc main() {\n\toriginal := map[string]string{"nome": "Go"}\n\tcopia := maps.Clone(original)\n\tcopia["nome"] = "Ada"\n\tfmt.Println(original["nome"], copia["nome"])\n}',
+  }),
+  lesson({
+    id: 'security-crypto-rand', title: 'crypto/rand para tokens imprevisíveis', duration: '18 min',
+    description: 'Gere bytes imprevisíveis para identificadores ou segredos temporários.',
+    explanation: 'crypto/rand fornece bytes de um gerador criptograficamente seguro mantido pelo sistema. Não use math/rand para tokens, chaves ou códigos de recuperação: números pseudoaleatórios comuns não têm essa garantia. Tokens também precisam de expiração, escopo limitado, armazenamento seguro e cuidado para não aparecer em logs.',
+    prompt: 'Gere 16 bytes com crypto/rand e confirme o tamanho.',
+    hint: 'Use rand.Read em um slice de 16 bytes e confira o retorno de erro.',
+    expectedOutput: '16 bytes imprevisíveis',
+    code: "package main\n\nimport (\n\t\"crypto/rand\"\n\t\"fmt\"\n)\n\nfunc main() {\n\ttoken := make([]byte, 16)\n\t_ = rand.Reader // TODO: preencha os bytes usando crypto/rand\n\tfmt.Printf(\"%d bytes imprevisíveis\\n\", len(token))\n}",
+    solution: 'package main\n\nimport (\n\t"crypto/rand"\n\t"fmt"\n)\n\nfunc main() {\n\ttoken := make([]byte, 16)\n\tif _, err := rand.Read(token); err != nil { panic(err) }\n\tfmt.Printf("%d bytes imprevisíveis\\n", len(token))\n}',
+  }),
+  lesson({
+    id: 'security-tls-min-version', title: 'Configurar TLS com uma versão mínima explícita', duration: '18 min',
+    description: 'Expresse a política mínima de TLS em vez de aceitar configurações antigas por acidente.',
+    explanation: 'crypto/tls permite configurar versões e parâmetros do handshake. Para serviços novos, escolha uma versão mínima compatível com a política de segurança da organização, geralmente TLS 1.2 ou superior, e teste clientes que ainda precisem ser suportados. Não implemente criptografia própria nem desative verificação de certificados para “resolver” erros de conexão.',
+    prompt: 'Configure TLS 1.3 como versão mínima e imprima o identificador da versão.',
+    hint: 'Use tls.Config{MinVersion: tls.VersionTLS13}.',
+    expectedOutput: 'TLS 1.3',
+    code: 'package main\n\nimport (\n\t"crypto/tls"\n\t"fmt"\n)\n\nfunc main() {\n\tconfig := &tls.Config{} // TODO: defina a versão mínima\n\tif config.MinVersion == tls.VersionTLS13 { fmt.Println("TLS 1.3") } else { fmt.Println("configuração incompleta") }\n}',
+    solution: 'package main\n\nimport (\n\t"crypto/tls"\n\t"fmt"\n)\n\nfunc main() {\n\tconfig := &tls.Config{MinVersion: tls.VersionTLS13}\n\tif config.MinVersion == tls.VersionTLS13 { fmt.Println("TLS 1.3") } else { fmt.Println("configuração incompleta") }\n}',
+  }),
+  lesson({
+    id: 'production-http-timeouts', title: 'Configurar limites de tempo no servidor HTTP', duration: '20 min',
+    description: 'Reduza riscos de conexões lentas que prendem recursos do serviço.',
+    explanation: 'http.Server oferece ReadHeaderTimeout, ReadTimeout, WriteTimeout e IdleTimeout. Configure limites coerentes com o tráfego e com o tamanho das requisições; um ReadTimeout global pode atrapalhar uploads longos. Também imponha limites no body, no cliente HTTP e no proxy. Timeout deve ser uma decisão explícita do serviço, não uma proteção presumida da biblioteca.',
+    prompt: 'Configure ReadHeaderTimeout e IdleTimeout e confirme que ambos são positivos.',
+    hint: 'Defina timeouts de 5 e 60 segundos no http.Server.',
+    expectedOutput: 'limites configurados',
+    code: "package main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"time\"\n)\n\nfunc main() {\n\t_ = time.Second // TODO: defina limites\n\tserver := &http.Server{}\n\tif server.ReadHeaderTimeout > 0 && server.IdleTimeout > 0 { fmt.Println(\"limites configurados\"); return }\n\tfmt.Println(\"faltam limites\")\n}",
+    solution: 'package main\n\nimport (\n\t"fmt"\n\t"net/http"\n\t"time"\n)\n\nfunc main() {\n\tserver := &http.Server{ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}\n\tif server.ReadHeaderTimeout > 0 && server.IdleTimeout > 0 { fmt.Println("limites configurados"); return }\n\tfmt.Println("faltam limites")\n}',
+  }),
+  lesson({
+    id: 'production-http-shutdown', title: 'Encerrar um servidor HTTP sem cortar requisições', duration: '20 min',
+    description: 'Use Shutdown com contexto para parar de aceitar conexões e dar prazo ao trabalho em andamento.',
+    explanation: 'http.Server.Shutdown fecha listeners e espera conexões ativas terminarem até o contexto expirar. No processo real, escute SIGINT/SIGTERM, pare o servidor com um prazo limitado e feche dependências depois. Se o prazo vencer, decida conscientemente se deve chamar Close. A função não finaliza automaticamente conexões hijacked como WebSockets.',
+    prompt: 'Chame Shutdown com um contexto e imprima “servidor encerrado”.',
+    hint: 'Use context.WithTimeout e server.Shutdown(ctx).',
+    expectedOutput: 'servidor encerrado',
+    code: "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"net/http\"\n\t\"time\"\n)\n\nfunc main() {\n\tserver := &http.Server{}\n\tctx, cancel := context.WithTimeout(context.Background(), time.Second)\n\tdefer cancel()\n\t_ = ctx // TODO: encerre com o contexto e verifique o erro\n\tfmt.Println(\"TODO\")\n\t_ = server\n}",
+    solution: 'package main\n\nimport (\n\t"context"\n\t"fmt"\n\t"net/http"\n\t"time"\n)\n\nfunc main() {\n\tserver := &http.Server{}\n\tctx, cancel := context.WithTimeout(context.Background(), time.Second)\n\tdefer cancel()\n\tif err := server.Shutdown(ctx); err != nil { panic(err) }\n\tfmt.Println("servidor encerrado")\n}',
+  }),
+  lesson({
+    id: 'production-expvar', title: 'expvar para expor contadores simples', duration: '16 min',
+    description: 'Mantenha um contador atômico e leia seu valor em um formato simples de diagnóstico.',
+    explanation: 'expvar publica variáveis de execução em JSON pelo endpoint /debug/vars quando ligado ao mux padrão. É uma ferramenta pequena para diagnóstico e alguns contadores internos, não substitui métricas com labels, histogramas e controle de cardinalidade. Evite expor o endpoint de diagnóstico publicamente sem autenticação e restrições de rede.',
+    prompt: 'Some dois trabalhos ao contador e imprima o valor acumulado.',
+    hint: 'Use expvar.NewInt e o método Add.',
+    expectedOutput: '2',
+    code: 'package main\n\nimport (\n\t"expvar"\n\t"fmt"\n)\n\nfunc main() {\n\tjobs := expvar.NewInt("golearn_jobs_total")\n\t// TODO: some dois trabalhos\n\tfmt.Println(jobs.Value())\n}',
+    solution: 'package main\n\nimport (\n\t"expvar"\n\t"fmt"\n)\n\nfunc main() {\n\tjobs := expvar.NewInt("golearn_jobs_total")\n\tjobs.Add(2)\n\tfmt.Println(jobs.Value())\n}',
+  }),
+  lesson({
+    id: 'production-runtime-trace', title: 'runtime/trace para entender scheduling', duration: '22 min',
+    description: 'Capture eventos do runtime e saiba quando preferir trace a um profile de CPU.',
+    explanation: 'runtime/trace registra eventos como scheduling de goroutines, syscalls e garbage collection, e `go tool trace` ajuda a visualizar a linha do tempo. Trace ajuda a investigar latência e paralelismo; pprof encontra funções caras em CPU ou memória. Grave traces com duração e escopo controlados: os arquivos podem crescer e a coleta tem custo.',
+    prompt: 'Grave um trace pequeno em memória e confirme que ele contém dados.',
+    hint: 'Passe um bytes.Buffer para trace.Start, chame trace.Stop e compare Len com zero.',
+    expectedOutput: 'trace capturado',
+    code: "package main\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"runtime/trace\"\n)\n\nfunc main() {\n\tvar buffer bytes.Buffer\n\t_ = trace.Stop // TODO: inicie e encerre o trace\n\tfmt.Println(\"trace vazio\")\n\t_ = buffer\n}",
+    solution: 'package main\n\nimport (\n\t"bytes"\n\t"fmt"\n\t"runtime/trace"\n)\n\nfunc main() {\n\tvar buffer bytes.Buffer\n\tif err := trace.Start(&buffer); err != nil { panic(err) }\n\ttrace.Stop()\n\tif buffer.Len() > 0 { fmt.Println("trace capturado"); return }\n\tfmt.Println("trace vazio")\n}',
+  }),
+]
+
+export const productionModules: Module[] = [
+  { title: 'Coleções da biblioteca moderna', summary: 'Use slices e maps helpers e entenda efeitos de mutação e cópias rasas.', track: 'advanced', lessons: lessons.slice(0, 2) },
+  { title: 'Criptografia e transporte seguro', summary: 'Gere aleatoriedade segura e defina política mínima de TLS sem atalhos inseguros.', track: 'advanced', lessons: lessons.slice(2, 4) },
+  { title: 'Serviços HTTP em produção', summary: 'Configure timeouts e desligamento gracioso para proteger conexões e recursos.', track: 'advanced', lessons: lessons.slice(4, 6) },
+  { title: 'Diagnóstico e observabilidade do runtime', summary: 'Exponha contadores locais e capture traces para investigar comportamento em execução.', track: 'advanced', lessons: lessons.slice(6, 8) },
+]

@@ -1,0 +1,148 @@
+import type { Lesson, Module } from '../domain/course'
+
+const lesson = (item: Omit<Lesson, 'track'>): Lesson => ({ ...item, track: 'foundation' })
+
+const semantics: Lesson[] = [
+  lesson({
+    id: 'slice-aliasing', title: 'Slices, capacidade e aliasing', duration: '18 min',
+    description: 'Entenda quando dois slices compartilham o mesmo array por baixo.',
+    explanation: 'Um slice é uma janela sobre um array: contém ponteiro, len e cap. Fazer outro slice normalmente compartilha o array; mudar um elemento pode aparecer nos dois. append reutiliza a capacidade disponível e pode alocar um novo array quando ela acaba. Ao guardar uma coleção por mais tempo, pense sobre quem pode alterá-la.',
+    prompt: 'Crie uma visão do primeiro elemento, altere esse elemento pela visão e imprima os dois slices.',
+    hint: 'Use visao := original[:1], depois visao[0] = 9.',
+    expectedOutput: '[9 2 3] [9]',
+    code: 'package main\n\nimport "fmt"\n\nfunc main() {\n\toriginal := []int{1, 2, 3}\n\tvisao := original[:1]\n\t// TODO: altere o primeiro elemento pela visão\n\tfmt.Println(original, visao)\n}',
+    solution: 'package main\n\nimport "fmt"\n\nfunc main() {\n\toriginal := []int{1, 2, 3}\n\tvisao := original[:1]\n\tvisao[0] = 9\n\tfmt.Println(original, visao)\n}',
+  }),
+  lesson({
+    id: 'slice-copy', title: 'Copiar slices sem compartilhar elementos', duration: '14 min',
+    description: 'Use copy quando uma função precisa manter uma cópia independente dos dados.',
+    explanation: 'Atribuir slice ou passar slice para função copia apenas seu descritor; os elementos continuam compartilhados. make cria uma área de tamanho definido e copy transfere elementos. Isso importa para evitar efeitos colaterais e para não manter um array grande vivo por causa de uma pequena subfatia.',
+    prompt: 'Copie [1, 2, 3], altere a cópia para 9 e imprima original e cópia.',
+    hint: 'Use make([]int, len(original)) e copy(copia, original).',
+    expectedOutput: '[1 2 3] [9 2 3]',
+    code: 'package main\n\nimport "fmt"\n\nfunc main() {\n\toriginal := []int{1, 2, 3}\n\tcopia := original // TODO: crie uma cópia independente\n\tcopia[0] = 9\n\tfmt.Println(original, copia)\n}',
+    solution: 'package main\n\nimport "fmt"\n\nfunc main() {\n\toriginal := []int{1, 2, 3}\n\tcopia := make([]int, len(original))\n\tcopy(copia, original)\n\tcopia[0] = 9\n\tfmt.Println(original, copia)\n}',
+  }),
+  lesson({
+    id: 'strings-runes', title: 'Strings, bytes e runes', duration: '16 min',
+    description: 'Não confunda tamanho em bytes com quantidade de caracteres Unicode.',
+    explanation: 'String em Go é uma sequência imutável de bytes, normalmente UTF-8. len mede bytes. range sobre string decodifica runes, e unicode/utf8.RuneCountInString conta pontos de código. Um rune ainda não é necessariamente um grafema visível (emoji e acentos combinados podem ter vários pontos).',
+    prompt: 'Imprima bytes e runes da string “ação” no formato “6 bytes, 4 runes”.',
+    hint: 'Use len(texto) e utf8.RuneCountInString(texto).',
+    expectedOutput: '6 bytes, 4 runes',
+    code: "package main\n\nimport (\n\t\"fmt\"\n\t\"unicode/utf8\"\n)\n\nfunc main() {\n\ttexto := \"ação\"\n\t_ = utf8.RuneCountInString(texto) // TODO: use o valor calculado\n\tfmt.Printf(\"%d bytes, %d runes\\n\", len(texto), 0) // TODO\n}",
+    solution: 'package main\n\nimport (\n\t"fmt"\n\t"unicode/utf8"\n)\n\nfunc main() {\n\ttexto := "ação"\n\tfmt.Printf("%d bytes, %d runes\\n", len(texto), utf8.RuneCountInString(texto))\n}',
+  }),
+  lesson({
+    id: 'pointers-nil', title: 'Ponteiros e nil', duration: '18 min',
+    description: 'Atualize valores por referência e trate ausência de ponteiro.',
+    explanation: 'Go tem ponteiros, mas não aritmética de ponteiros. *T acessa o valor apontado e &x obtém seu endereço. Use receiver ponteiro quando o método precisa modificar estado ou quando copiar o tipo seria indesejável. Sempre pense se um ponteiro pode ser nil antes de desreferenciá-lo.',
+    prompt: 'Implemente incrementar para atualizar o inteiro original e imprimir 2.',
+    hint: 'A função recebe *int; use *valor = *valor + 1.',
+    expectedOutput: '2',
+    code: 'package main\n\nimport "fmt"\n\nfunc incrementar(valor *int) {\n\t// TODO: atualize o valor apontado\n}\n\nfunc main() {\n\tvalor := 1\n\tincrementar(&valor)\n\tfmt.Println(valor)\n}',
+    solution: 'package main\n\nimport "fmt"\n\nfunc incrementar(valor *int) {\n\tif valor != nil {\n\t\t*valor = *valor + 1\n\t}\n}\n\nfunc main() {\n\tvalor := 1\n\tincrementar(&valor)\n\tfmt.Println(valor)\n}',
+  }),
+  lesson({
+    id: 'defer-lifo', title: 'defer e encerramento previsível', duration: '12 min',
+    description: 'Garanta limpeza de recursos e entenda a ordem de execução de defer.',
+    explanation: 'defer agenda uma chamada para o retorno da função que a declarou. Chamadas deferidas executam em ordem LIFO (a última registrada roda primeiro). É usado para fechar arquivos e liberar recursos logo após adquiri-los. Argumentos de uma chamada defer são avaliados quando defer é registrado.',
+    prompt: 'Registre defer para imprimir “fim” e imprima “início” primeiro.',
+    hint: 'defer fmt.Println("fim") roda ao sair de main.',
+    expectedOutput: 'início\nfim',
+    code: 'package main\n\nimport "fmt"\n\nfunc main() {\n\t// TODO: agende a mensagem final\n\tfmt.Println("início")\n}',
+    solution: 'package main\n\nimport "fmt"\n\nfunc main() {\n\tdefer fmt.Println("fim")\n\tfmt.Println("início")\n}',
+  }),
+]
+
+const testsAndIO: Lesson[] = [
+  lesson({
+    id: 'table-driven-checks', title: 'Testes de tabela e casos de borda', duration: '20 min',
+    description: 'Descreva vários comportamentos com uma tabela antes de escrever testes no projeto.',
+    explanation: 'Em Go, testes vivem em arquivos *_test.go e usam o pacote testing. Testes de tabela percorrem entradas e resultados esperados; subtests com t.Run isolam cada cenário e deixam falhas identificáveis. Aqui o editor de arquivo único demonstra a mesma tabela; no repositório, transforme cada linha em t.Run e use go test ./....',
+    prompt: 'Complete o teste de tabela para reconhecer números pares e ímpares. As três linhas devem passar.',
+    hint: 'Implemente ehPar e compare o resultado com cada caso da tabela.',
+    expectedOutput: '3/3 casos passaram',
+    code: 'package main\n\nimport "fmt"\n\nfunc ehPar(n int) bool { return false /* TODO */ }\n\nfunc main() {\n\ttestes := []struct { entrada int; esperado bool }{{2, true}, {7, false}, {0, true}}\n\taprovados := 0\n\tfor _, teste := range testes {\n\t\tif ehPar(teste.entrada) == teste.esperado { aprovados++ }\n\t}\n\tfmt.Printf("%d/%d casos passaram\\n", aprovados, len(testes))\n}',
+    solution: 'package main\n\nimport "fmt"\n\nfunc ehPar(n int) bool { return n%2 == 0 }\n\nfunc main() {\n\ttestes := []struct { entrada int; esperado bool }{{2, true}, {7, false}, {0, true}}\n\taprovados := 0\n\tfor _, teste := range testes {\n\t\tif ehPar(teste.entrada) == teste.esperado { aprovados++ }\n\t}\n\tfmt.Printf("%d/%d casos passaram\\n", aprovados, len(testes))\n}',
+  }),
+  lesson({
+    id: 'json-decode', title: 'Decodificar JSON com validação', duration: '18 min',
+    description: 'Leia JSON para structs e rejeite campos inválidos quando o contrato exigir.',
+    explanation: 'json.Unmarshal é simples quando você já tem todos os bytes. json.Decoder lê de um io.Reader, útil em HTTP e arquivos. Campos não exportados são ignorados; tags definem o nome no JSON. Em endpoints que exigem contrato estrito, Decoder.DisallowUnknownFields ajuda a detectar typos em vez de descartá-los silenciosamente.',
+    prompt: 'Decodifique o JSON para a struct e imprima “Ada: 36”.',
+    hint: 'Chame json.Unmarshal com []byte e passe o endereço da struct.',
+    expectedOutput: 'Ada: 36',
+    code: 'package main\n\nimport (\n\t"encoding/json"\n\t"fmt"\n)\n\ntype Pessoa struct { Nome string `json:"nome"`; Idade int `json:"idade"` }\n\nfunc main() {\n\tvar pessoa Pessoa\n\terr := json.Unmarshal([]byte(`{"nome":"Ada","idade":36}`), &pessoa)\n\tif err != nil { panic(err) }\n\tfmt.Printf("%s: %d\\n", pessoa.Nome, pessoa.Idade)\n}',
+    solution: 'package main\n\nimport (\n\t"encoding/json"\n\t"fmt"\n)\n\ntype Pessoa struct { Nome string `json:"nome"`; Idade int `json:"idade"` }\n\nfunc main() {\n\tvar pessoa Pessoa\n\terr := json.Unmarshal([]byte(`{"nome":"Ada","idade":36}`), &pessoa)\n\tif err != nil { panic(err) }\n\tfmt.Printf("%s: %d\\n", pessoa.Nome, pessoa.Idade)\n}',
+  }),
+  lesson({
+    id: 'io-reader', title: 'io.Reader e processamento de dados', duration: '16 min',
+    description: 'Escreva funções que aceitam fontes de dados sem depender de arquivos ou rede concretos.',
+    explanation: 'io.Reader é uma interface pequena da biblioteca padrão: qualquer fonte capaz de preencher bytes pode ser lida. Ao receber io.Reader, a função funciona com arquivos, requests HTTP, strings.Reader e bytes.Buffer, o que torna os testes simples e evita dependências de infraestrutura.',
+    prompt: 'Leia “Go funciona com qualquer Reader” de um strings.Reader e imprima a frase.',
+    hint: 'Use io.ReadAll para o exemplo pequeno e trate o erro retornado.',
+    expectedOutput: 'Go funciona com qualquer Reader',
+    code: 'package main\n\nimport (\n\t"fmt"\n\t"io"\n\t"strings"\n)\n\nfunc ler(r io.Reader) (string, error) {\n\tdados, err := io.ReadAll(r)\n\treturn string(dados), err\n}\n\nfunc main() {\n\ttexto, err := ler(strings.NewReader("Go funciona com qualquer Reader"))\n\tif err != nil { panic(err) }\n\tfmt.Println(texto)\n}',
+    solution: 'package main\n\nimport (\n\t"fmt"\n\t"io"\n\t"strings"\n)\n\nfunc ler(r io.Reader) (string, error) {\n\tdados, err := io.ReadAll(r)\n\treturn string(dados), err\n}\n\nfunc main() {\n\ttexto, err := ler(strings.NewReader("Go funciona com qualquer Reader"))\n\tif err != nil { panic(err) }\n\tfmt.Println(texto)\n}',
+  }),
+  lesson({
+    id: 'custom-error-as', title: 'Erros tipados com errors.As', duration: '18 min',
+    description: 'Inspecione erros que carregam dados úteis além da mensagem.',
+    explanation: 'Use errors.New para sentinelas comparadas com errors.Is. Quando o chamador precisa ler dados do erro, defina um tipo que implemente Error() e use errors.As para encontrá-lo na cadeia de wrapping. Isso mantém o tratamento explícito sem depender de comparar strings de mensagens.',
+    prompt: 'Crie um erro de validação com campo “email” e identifique-o com errors.As.',
+    hint: 'Passe &validacao para errors.As e imprima o campo quando der match.',
+    expectedOutput: 'campo: email',
+    code: 'package main\n\nimport (\n\t"errors"\n\t"fmt"\n)\n\ntype ErroValidacao struct { Campo string }\nfunc (e *ErroValidacao) Error() string { return "valor inválido" }\n\nfunc validar() error { return fmt.Errorf("criar usuário: %w", &ErroValidacao{Campo: "email"}) }\n\nfunc main() {\n\tvar alvo *ErroValidacao\n\tif errors.As(validar(), &alvo) { fmt.Println("campo:", alvo.Campo) }\n}',
+    solution: 'package main\n\nimport (\n\t"errors"\n\t"fmt"\n)\n\ntype ErroValidacao struct { Campo string }\nfunc (e *ErroValidacao) Error() string { return "valor inválido" }\n\nfunc validar() error { return fmt.Errorf("criar usuário: %w", &ErroValidacao{Campo: "email"}) }\n\nfunc main() {\n\tvar alvo *ErroValidacao\n\tif errors.As(validar(), &alvo) { fmt.Println("campo:", alvo.Campo) }\n}',
+  }),
+]
+
+const serviceEngineering: Lesson[] = [
+  lesson({
+    id: 'http-status-testing', title: 'Testar HTTP com httptest', duration: '20 min',
+    description: 'Exercite handlers sem abrir uma porta de rede.',
+    explanation: 'httptest.NewRequest e httptest.NewRecorder executam um handler em memória e permitem verificar status, headers e corpo. No teste real, use t.Run para cenários de sucesso, entrada inválida e recurso ausente. Para testar um servidor completo ou cliente HTTP, httptest.NewServer fornece uma URL local que deve ser fechada com defer Close.',
+    prompt: 'Implemente o handler para responder JSON com status 200 e valide status e corpo.',
+    hint: 'Defina Content-Type, escreva WriteHeader antes do corpo e imprima o resultado capturado.',
+    expectedOutput: '200 application/json {"status":"ok"}',
+    code: 'package main\n\nimport (\n\t"fmt"\n\t"net/http"\n\t"net/http/httptest"\n)\n\nfunc health(w http.ResponseWriter, r *http.Request) {\n\t// TODO: envie status 200 e JSON\n}\n\nfunc main() {\n\trecorder := httptest.NewRecorder()\n\thealth(recorder, httptest.NewRequest("GET", "/health", nil))\n\tfmt.Printf("%d %s %s\\n", recorder.Code, recorder.Header().Get("Content-Type"), recorder.Body.String())\n}',
+    solution: 'package main\n\nimport (\n\t"fmt"\n\t"net/http"\n\t"net/http/httptest"\n)\n\nfunc health(w http.ResponseWriter, r *http.Request) {\n\tw.Header().Set("Content-Type", "application/json")\n\tw.WriteHeader(http.StatusOK)\n\tfmt.Fprint(w, `{"status":"ok"}`)\n}\n\nfunc main() {\n\trecorder := httptest.NewRecorder()\n\thealth(recorder, httptest.NewRequest("GET", "/health", nil))\n\tfmt.Printf("%d %s %s\\n", recorder.Code, recorder.Header().Get("Content-Type"), recorder.Body.String())\n}',
+  }),
+  lesson({
+    id: 'http-client-timeout', title: 'Cliente HTTP com timeout e contexto', duration: '18 min',
+    description: 'Não deixe chamadas de rede sem limite de tempo nem sem cancelamento.',
+    explanation: 'http.Client deve ser reutilizado, não criado a cada request. Configure Timeout como limite total e use requests com contexto para cancelamento por chamada. Sempre feche response.Body; confira o status HTTP, pois um 404 não é retornado como erro de transporte.',
+    prompt: 'Faça uma requisição local ao servidor de teste, leia o corpo e imprima “200 ok”.',
+    hint: 'Use httptest.NewServer, http.NewRequestWithContext, client.Do e defer para fechar recursos.',
+    expectedOutput: '200 ok',
+    code: 'package main\n\nimport (\n\t"context"\n\t"fmt"\n\t"io"\n\t"net/http"\n\t"net/http/httptest"\n)\n\nfunc main() {\n\tserver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "ok") }))\n\tdefer server.Close()\n\tclient := &http.Client{} // TODO: defina timeout\n\trequest, _ := http.NewRequestWithContext(context.Background(), "GET", server.URL, nil)\n\tresponse, err := client.Do(request)\n\tif err != nil { panic(err) }\n\tdefer response.Body.Close()\n\tbody, _ := io.ReadAll(response.Body)\n\tfmt.Printf("%d %s\\n", response.StatusCode, body)\n}',
+    solution: 'package main\n\nimport (\n\t"context"\n\t"fmt"\n\t"io"\n\t"net/http"\n\t"net/http/httptest"\n\t"time"\n)\n\nfunc main() {\n\tserver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "ok") }))\n\tdefer server.Close()\n\tclient := &http.Client{Timeout: 2 * time.Second}\n\trequest, _ := http.NewRequestWithContext(context.Background(), "GET", server.URL, nil)\n\tresponse, err := client.Do(request)\n\tif err != nil { panic(err) }\n\tdefer response.Body.Close()\n\tbody, _ := io.ReadAll(response.Body)\n\tfmt.Printf("%d %s\\n", response.StatusCode, body)\n}',
+  }),
+  lesson({
+    id: 'mutex-state', title: 'Proteger estado compartilhado com Mutex', duration: '18 min',
+    description: 'Use sync.Mutex para serializar acesso a dados mutáveis compartilhados.',
+    explanation: 'Uma goroutine por si só não torna o acesso seguro. Quando várias goroutines leem e escrevem o mesmo estado, sincronize esse acesso. sync.Mutex protege uma seção crítica; mantenha o lock pelo menor tempo possível e nunca copie um mutex depois do primeiro uso. O race detector ajuda a encontrar acessos concorrentes sem sincronização.',
+    prompt: 'Incremente um contador em 100 goroutines e imprima 100.',
+    hint: 'Proteja contador com sync.Mutex e aguarde as goroutines com sync.WaitGroup.',
+    expectedOutput: '100',
+    code: "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n)\n\nfunc main() {\n\tvar mu sync.Mutex\n\tcontador := 0\n\tvar grupo sync.WaitGroup\n\tfor i := 0; i < 100; i++ {\n\t\tgrupo.Add(1)\n\t\tgo func() {\n\t\t\tdefer grupo.Done()\n\t\t\t_ = mu // TODO: sincronize a alteração\n\t\t}()\n\t}\n\tgrupo.Wait()\n\tfmt.Println(contador)\n}",
+    solution: 'package main\n\nimport (\n\t"fmt"\n\t"sync"\n)\n\nfunc main() {\n\tvar mu sync.Mutex\n\tcontador := 0\n\tvar grupo sync.WaitGroup\n\tfor i := 0; i < 100; i++ {\n\t\tgrupo.Add(1)\n\t\tgo func() {\n\t\t\tdefer grupo.Done()\n\t\t\tmu.Lock()\n\t\t\tcontador++\n\t\t\tmu.Unlock()\n\t\t}()\n\t}\n\tgrupo.Wait()\n\tfmt.Println(contador)\n}',
+  }),
+  lesson({
+    id: 'waitgroup-channel', title: 'Aguardar trabalho com WaitGroup', duration: '14 min',
+    description: 'Coordene a conclusão de trabalho concorrente sem dormir ou depender da ordem.',
+    explanation: 'sync.WaitGroup conta tarefas em andamento. Faça Add antes de iniciar a goroutine e adie Done dentro dela. Wait bloqueia até a contagem chegar a zero. O padrão é útil quando as goroutines não precisam devolver dados; para resultados, channels ou estruturas de grupo com tratamento de erro podem ser mais adequados.',
+    prompt: 'Inicie três trabalhos, aguarde todos terminarem e imprima “3 trabalhos concluídos”.',
+    hint: 'Chame Add(3), use defer Done e faça Wait antes de imprimir.',
+    expectedOutput: '3 trabalhos concluídos',
+    code: "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n)\n\nfunc main() {\n\tvar grupo sync.WaitGroup\n\tconcluidos := 0\n\tvar mu sync.Mutex\n\tfor i := 0; i < 3; i++ {\n\t\t_ = mu // TODO: proteja a contagem\n\t\t_ = i // TODO: registre e execute cada trabalho\n\t}\n\tgrupo.Wait()\n\tfmt.Printf(\"%d trabalhos concluídos\\n\", concluidos)\n}",
+    solution: 'package main\n\nimport (\n\t"fmt"\n\t"sync"\n)\n\nfunc main() {\n\tvar grupo sync.WaitGroup\n\tconcluidos := 0\n\tvar mu sync.Mutex\n\tfor i := 0; i < 3; i++ {\n\t\tgrupo.Add(1)\n\t\tgo func() {\n\t\t\tdefer grupo.Done()\n\t\t\tmu.Lock()\n\t\t\tconcluidos++\n\t\t\tmu.Unlock()\n\t\t}()\n\t}\n\tgrupo.Wait()\n\tfmt.Printf("%d trabalhos concluídos\\n", concluidos)\n}',
+  }),
+]
+
+export const extendedModules: Module[] = [
+  { title: 'Memória, texto e semântica de tipos', summary: 'Trabalhe com slices, strings Unicode, ponteiros e limpeza de recursos sem surpresas.', track: 'foundation', lessons: semantics },
+  { title: 'Testes, JSON e entrada/saída', summary: 'Valide comportamentos, modele erros e escreva funções testáveis com interfaces padrão.', track: 'foundation', lessons: testsAndIO },
+  { title: 'Serviços HTTP e concorrência segura', summary: 'Teste APIs, crie clientes com cancelamento e coordene estado e tarefas em paralelo.', track: 'foundation', lessons: serviceEngineering },
+]

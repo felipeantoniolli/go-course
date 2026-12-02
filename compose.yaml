@@ -1,0 +1,53 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${APP_PORT:-3001}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      PORT: "8080"
+      DB_HOST: db
+      DB_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-golearn}
+      POSTGRES_USER: ${POSTGRES_USER:-golearn}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-golearn_local_only}
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-before-deploy-000000000000}
+      GO_PLAYGROUND_URL: https://play.golang.org/compile
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/v1/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 8
+      start_period: 10s
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-golearn}
+      POSTGRES_USER: ${POSTGRES_USER:-golearn}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-golearn_local_only}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-golearn} -d ${POSTGRES_DB:-golearn}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

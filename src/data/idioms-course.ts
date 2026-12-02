@@ -1,0 +1,90 @@
+import type { Lesson, Module } from '../domain/course'
+
+const lesson = (item: Omit<Lesson, 'track'>): Lesson => ({ ...item, track: 'foundation' })
+
+const lessons: Lesson[] = [
+  lesson({
+    id: 'switch-idiomatic', title: 'switch para decisões legíveis', duration: '12 min',
+    description: 'Escolha entre vários casos sem encadear ifs desnecessários.',
+    explanation: 'switch em Go não exige break em cada caso: por padrão, só um case executa. switch sem expressão funciona como uma sequência de condições. Use fallthrough apenas quando quiser explicitamente executar o próximo case; raramente é necessário.',
+    prompt: 'Classifique o status 404 como “não encontrado”.',
+    hint: 'Use switch status e crie um case 404.',
+    expectedOutput: 'não encontrado',
+    code: 'package main\n\nimport "fmt"\n\nfunc main() {\n\tstatus := 404\n\tswitch status {\n\tcase 200: fmt.Println("ok")\n\t// TODO: trate 404\n\tdefault: fmt.Println("outro")\n\t}\n}',
+    solution: 'package main\n\nimport "fmt"\n\nfunc main() {\n\tstatus := 404\n\tswitch status {\n\tcase 200: fmt.Println("ok")\n\tcase 404: fmt.Println("não encontrado")\n\tdefault: fmt.Println("outro")\n\t}\n}',
+  }),
+  lesson({
+    id: 'array-values', title: 'Arrays têm tamanho e semântica de valor', duration: '14 min',
+    description: 'Compare arrays de tamanho fixo com slices que compartilham um array subjacente.',
+    explanation: 'O tamanho faz parte do tipo de um array: [2]int e [3]int são tipos diferentes. Atribuir um array copia todos os elementos, ao contrário de um slice, que compartilha os dados subjacentes. Em aplicações Go, slices são mais comuns; arrays são úteis quando tamanho e cópia por valor são parte explícita do contrato.',
+    prompt: 'Copie o array, altere a cópia e mostre que o original não mudou.',
+    hint: 'A atribuição de array copia seus dois elementos.',
+    expectedOutput: '[1 2] [9 2]',
+    code: 'package main\n\nimport "fmt"\n\nfunc main() {\n\toriginal := [2]int{1, 2}\n\tcopia := original\n\tcopia[0] = 9\n\tfmt.Println(original, copia)\n}',
+    solution: 'package main\n\nimport "fmt"\n\nfunc main() {\n\toriginal := [2]int{1, 2}\n\tcopia := original\n\tcopia[0] = 9\n\tfmt.Println(original, copia)\n}',
+  }),
+  lesson({
+    id: 'map-ok-idiom', title: 'map: valor e presença da chave', duration: '14 min',
+    description: 'Diferencie chave ausente de uma chave que contém o valor zero.',
+    explanation: 'Ler uma chave inexistente de um map retorna o zero value do tipo. O segundo retorno `ok` informa se a chave existia. Esse idiom é fundamental para contadores, caches e mapas de configuração, onde 0, false ou string vazia podem ser valores legítimos.',
+    prompt: 'Verifique uma chave existente com valor zero e outra ausente; imprima “0 true 0 false”.',
+    hint: 'Use valor, ok := mapa[chave] em cada leitura.',
+    expectedOutput: '0 true 0 false',
+    code: 'package main\n\nimport "fmt"\n\nfunc main() {\n\tconfig := map[string]int{"tentativas": 0}\n\tvalor, existe := config["tentativas"]\n\tausente, existeAusente := config["timeout"]\n\tfmt.Println(valor, existe, ausente, existeAusente)\n}',
+    solution: 'package main\n\nimport "fmt"\n\nfunc main() {\n\tconfig := map[string]int{"tentativas": 0}\n\tvalor, existe := config["tentativas"]\n\tausente, existeAusente := config["timeout"]\n\tfmt.Println(valor, existe, ausente, existeAusente)\n}',
+  }),
+  lesson({
+    id: 'closures-state', title: 'Closures e estado local', duration: '16 min',
+    description: 'Entenda como funções anônimas capturam variáveis do escopo externo.',
+    explanation: 'Uma closure captura variáveis do escopo onde foi criada, não uma cópia automática do valor. Isso é útil para encapsular estado, mas pode surpreender quando closures sobrevivem ao escopo ou rodam em goroutines. Ao iniciar goroutines dentro de loops, capture cada valor deliberadamente para evitar capturar uma variável que muda.',
+    prompt: 'Crie uma função que conte chamadas e imprima 1 e depois 2.',
+    hint: 'Declare contador fora da função anônima e incremente dentro dela.',
+    expectedOutput: '1\n2',
+    code: 'package main\n\nimport "fmt"\n\nfunc novoContador() func() int {\n\tcontador := 0\n\treturn func() int {\n\t\t// TODO: incremente e devolva o contador\n\t\treturn contador\n\t}\n}\n\nfunc main() {\n\tproximo := novoContador()\n\tfmt.Println(proximo())\n\tfmt.Println(proximo())\n}',
+    solution: 'package main\n\nimport "fmt"\n\nfunc novoContador() func() int {\n\tcontador := 0\n\treturn func() int {\n\t\tcontador++\n\t\treturn contador\n\t}\n}\n\nfunc main() {\n\tproximo := novoContador()\n\tfmt.Println(proximo())\n\tfmt.Println(proximo())\n}',
+  }),
+  lesson({
+    id: 'receiver-pointer', title: 'Receiver por valor ou por ponteiro', duration: '18 min',
+    description: 'Escolha receivers que expressem cópia ou alteração do estado.',
+    explanation: 'Receiver por valor trabalha sobre uma cópia; receiver ponteiro pode modificar o valor original e evita copiar structs grandes. Mantenha consistência: se alguns métodos do tipo precisam de ponteiro, é comum que todos usem *T. O compilador frequentemente converte chamada em valor para ponteiro automaticamente quando a variável é endereçável, mas interfaces dependem do method set exato.',
+    prompt: 'Faça adicionar atualizar a conta original e imprimir 15.',
+    hint: 'Use receiver *Conta e some o valor ao campo Saldo.',
+    expectedOutput: '15',
+    code: 'package main\n\nimport "fmt"\n\ntype Conta struct { Saldo int }\nfunc (c *Conta) adicionar(valor int) {\n\t// TODO: atualize o saldo\n}\n\nfunc main() {\n\tconta := Conta{Saldo: 10}\n\tconta.adicionar(5)\n\tfmt.Println(conta.Saldo)\n}',
+    solution: 'package main\n\nimport "fmt"\n\ntype Conta struct { Saldo int }\nfunc (c *Conta) adicionar(valor int) { c.Saldo += valor }\n\nfunc main() {\n\tconta := Conta{Saldo: 10}\n\tconta.adicionar(5)\n\tfmt.Println(conta.Saldo)\n}',
+  }),
+  lesson({
+    id: 'errors-join', title: 'Combinar erros com errors.Join', duration: '14 min',
+    description: 'Preserve múltiplas causas ao executar operações independentes que podem falhar.',
+    explanation: 'errors.Join combina erros para que errors.Is e errors.As continuem encontrando cada causa. É útil para validações independentes ou limpeza de vários recursos. Para a maioria dos fluxos, retorne o primeiro erro com contexto; não junte erros quando isso esconder qual ação falhou ou complicar a decisão do chamador.',
+    prompt: 'Combine duas causas e confirme que ambas continuam detectáveis.',
+    hint: 'Use errors.Join(errA, errB), depois chame errors.Is para cada causa.',
+    expectedOutput: 'true true',
+    code: 'package main\n\nimport (\n\t"errors"\n\t"fmt"\n)\n\nfunc main() {\n\terrA := errors.New("arquivo")\n\terrB := errors.New("rede")\n\tcombinado := errors.Join(errA, errB)\n\tfmt.Println(errors.Is(combinado, errA), errors.Is(combinado, errB))\n}',
+    solution: 'package main\n\nimport (\n\t"errors"\n\t"fmt"\n)\n\nfunc main() {\n\terrA := errors.New("arquivo")\n\terrB := errors.New("rede")\n\tcombinado := errors.Join(errA, errB)\n\tfmt.Println(errors.Is(combinado, errA), errors.Is(combinado, errB))\n}',
+  }),
+  lesson({
+    id: 'generic-constraints', title: 'Constraints genéricas com comparable', duration: '18 min',
+    description: 'Use generics quando o algoritmo é igual para vários tipos comparáveis.',
+    explanation: 'A constraint any permite qualquer tipo, mas não autoriza toda operação. comparable limita T a tipos que podem ser comparados com ==, incluindo chaves de map. Generics funcionam bem para algoritmos independentes do domínio; para comportamento específico, uma interface costuma comunicar melhor a intenção.',
+    prompt: 'Implemente Contains para strings e imprima true quando “go” estiver no slice.',
+    hint: 'Use func Contains[T comparable](items []T, value T) bool e compare item == value.',
+    expectedOutput: 'true',
+    code: 'package main\n\nimport "fmt"\n\nfunc Contains[T comparable](items []T, value T) bool {\n\t// TODO: procure o valor\n\treturn false\n}\n\nfunc main() { fmt.Println(Contains([]string{"rust", "go"}, "go")) }',
+    solution: 'package main\n\nimport "fmt"\n\nfunc Contains[T comparable](items []T, value T) bool {\n\tfor _, item := range items { if item == value { return true } }\n\treturn false\n}\n\nfunc main() { fmt.Println(Contains([]string{"rust", "go"}, "go")) }',
+  }),
+  lesson({
+    id: 'recover-boundary', title: 'panic e recover em fronteiras', duration: '16 min',
+    description: 'Entenda quando recuperar panic e por que não usá-lo para fluxo normal.',
+    explanation: 'panic interrompe a execução normal da goroutine e executa defers. recover só captura panic quando chamado diretamente por uma função deferida na mesma goroutine. Bibliotecas geralmente retornam erros; uma fronteira como servidor HTTP pode recuperar panic para impedir que uma requisição derrube o processo e registrar diagnóstico. Não use recover para ocultar bugs silenciosamente.',
+    prompt: 'Recupere um panic dentro do limite da função e imprima “recuperado”.',
+    hint: 'Instale defer com uma função que chama recover antes de executar a função que causa panic.',
+    expectedOutput: 'recuperado',
+    code: 'package main\n\nimport "fmt"\n\nfunc executarComRecuperacao(fn func()) (recuperado bool) {\n\tdefer func() { recuperado = recover() != nil }()\n\tfn()\n\treturn false\n}\n\nfunc main() {\n\tif executarComRecuperacao(func() { panic("falha") }) { fmt.Println("recuperado") }\n}',
+    solution: 'package main\n\nimport "fmt"\n\nfunc executarComRecuperacao(fn func()) (recuperado bool) {\n\tdefer func() { recuperado = recover() != nil }()\n\tfn()\n\treturn false\n}\n\nfunc main() {\n\tif executarComRecuperacao(func() { panic("falha") }) { fmt.Println("recuperado") }\n}',
+  }),
+]
+
+export const idiomModules: Module[] = [
+  { title: 'Tipos e idioms da linguagem', summary: 'Domine switch, arrays, closures, receivers, erros combinados, generics e panic/recover.', track: 'foundation', lessons },
+]
